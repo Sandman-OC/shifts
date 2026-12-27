@@ -1,0 +1,5 @@
+# Real rosters and names: never tracked. scripts/check-private-names.mjs reads them.
+private/
+node_modules/
+test-results/
+playwright-report/

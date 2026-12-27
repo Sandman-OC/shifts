@@ -2,7 +2,7 @@
 // name, time and type here is invented; a real roster never goes in this file.
 
 import { addDays, weekStart } from './dates.js';
-import { newId } from './roster.js';
+import { newId, samePerson } from './roster.js';
 
 export const DEMO_ME = 'Casey Hart';
 
@@ -36,6 +36,18 @@ const PATTERNS = {
     [[...E, 'Live chat'], [...E, 'Live chat'], [...E, 'Outbound'], 'off', 'off', [...E, 'Live chat'], [...E, '']],
   ],
 };
+
+const PEOPLE = Object.keys(PATTERNS);
+
+export const isMadeUp = (name) => PEOPLE.some((p) => samePerson(p, name));
+
+/**
+ * Whether these shifts hold the made-up roster. It only ever loads whole, onto
+ * an empty roster, so all its people stay in it until a real roster clears it,
+ * and no real unit is expected to name all six. It carries no mark of its own
+ * because a device that loaded it before this check has none.
+ */
+export const holdsMadeUp = (shifts) => PEOPLE.every((p) => shifts.some((s) => samePerson(s.person, p)));
 
 /** Shifts for the weeks around today: five weeks back to six weeks ahead; this week is each person's first row. */
 export function demoRoster(today) {

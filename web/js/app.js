@@ -7,7 +7,7 @@ import {
   peopleIn, replaceCovered, samePerson, shiftsOn, summarise, typeColour,
 } from './roster.js';
 import * as store from './store.js';
-import { DEMO_ME, demoRoster } from './demo.js';
+import { DEMO_ME, demoRoster, holdsMadeUp, isMadeUp } from './demo.js';
 
 const state = {
   shifts: [],
@@ -419,9 +419,7 @@ function errorList(errors) {
 
 $('roster-save').addEventListener('click', async () => {
   if (!state.pending) return;
-  const merged = replaceCovered(state.shifts, state.pending);
-  await store.saveAllShifts(merged);
-  state.shifts = merged;
+  await saveRoster(state.pending);
   const first = summarise(state.pending).first;
   state.pending = null;
   $('roster-dialog').close();
@@ -429,6 +427,28 @@ $('roster-save').addEventListener('click', async () => {
   render();
   if (!state.me) chooseMe();
 });
+
+/**
+ * Saves a roster from CXone or Update roster over the stored one. On a device
+ * that tried the made-up roster, that roster goes first and whole: every shift
+ * of its people, and its names among you and the picks, unless the saved
+ * roster names them too.
+ */
+async function saveRoster(imported) {
+  const clearing = holdsMadeUp(state.shifts);
+  const merged = replaceCovered(clearing ? state.shifts.filter((s) => !isMadeUp(s.person)) : state.shifts, imported);
+  await store.saveAllShifts(merged);
+  state.shifts = merged;
+  if (!clearing) return;
+  const real = (name) => !isMadeUp(name) || imported.some((s) => samePerson(s.person, name));
+  state.picks = state.picks.filter(real);
+  state.monthPerson = null;
+  await store.setSetting('picks', state.picks);
+  if (state.me && !real(state.me)) {
+    state.me = null;
+    await store.setSetting('me', null);
+  }
+}
 
 async function loadDemo() {
   const shifts = demoRoster(todayIso());

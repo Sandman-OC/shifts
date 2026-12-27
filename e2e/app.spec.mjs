@@ -2,6 +2,7 @@
 // a PC-sized screen. The clock is fixed at Monday 28 December 2026, 10am in
 // Sydney, and every roster is made up.
 import { test, expect } from '@playwright/test';
+import { chooseMe } from './helpers.mjs';
 
 const MONDAY_10AM = new Date('2026-12-28T10:00:00+11:00');
 
@@ -16,6 +17,13 @@ const cell = (page, person, date) => page.locator(`.cell[data-person="${person}"
 async function loadDemo(page) {
   await page.getByRole('button', { name: 'Try a made-up roster' }).click();
   await expect(page.locator('.rowhead').first()).toBeVisible();
+}
+
+async function pasteRoster(page, lines) {
+  await page.getByRole('button', { name: 'Update roster' }).first().click();
+  await page.getByLabel('Roster', { exact: true }).fill(lines.join('\n'));
+  await page.getByRole('button', { name: 'Preview' }).click();
+  await page.getByRole('button', { name: 'Replace these dates' }).click();
 }
 
 test('opens on you: your row first, Sunday to Saturday, start–end and type in each box', async ({ page }) => {
@@ -110,21 +118,50 @@ test('month view shows one person by weeks of days and boxes, and a tapped day s
 });
 
 test('Update roster previews a paste and replaces only the dates it covers', async ({ page }) => {
-  await loadDemo(page);
+  // Over a pasted roster, as saving one clears the made-up roster whole.
+  await pasteRoster(page, [
+    'Rowan Ellery, 28/12/2026, 9am, 5:30pm, Live chat',
+    'Rowan Ellery, 30/12/2026, 11am, 7:30pm, Outbound',
+    'Tess Moreau, 28/12/2026, 8am, 4:30pm, Live chat',
+  ]);
+  await chooseMe(page, 'Rowan Ellery');
+  await page.getByRole('button', { name: '+ Add colleague' }).click();
+  await page.locator('#picker-list').getByLabel('Tess Moreau').check();
+  await page.locator('#picker-dialog').getByRole('button', { name: 'Done' }).click();
   await page.getByRole('button', { name: 'Update roster' }).click();
   await page.getByLabel('Roster', { exact: true }).fill([
-    'Casey Hart, 28/12/2026, 7am, 3:30pm, Outbound',
-    'Casey Hart, 29/12/2026, off',
-    'Casey Hart, 30/12/2026, sometime, 5pm',
+    'Rowan Ellery, 28/12/2026, 7am, 3:30pm, Outbound',
+    'Rowan Ellery, 29/12/2026, off',
+    'Rowan Ellery, 30/12/2026, sometime, 5pm',
   ].join('\n'));
   await page.getByRole('button', { name: 'Preview' }).click();
   await expect(page.locator('.preview .summary')).toHaveText('1 shift and 1 day off for 1 person, Mon 28 Dec to Tue 29 Dec (2 days).');
   await expect(page.locator('.errors')).toContainText('Line 3: can\'t read the start time "sometime"');
   await page.getByRole('button', { name: 'Replace these dates' }).click();
-  await expect(cell(page, 'Casey Hart', '2026-12-28')).toHaveText('7am – 3:30pmOutbound');
-  await expect(cell(page, 'Casey Hart', '2026-12-29')).toHaveText('off');
-  await expect(cell(page, 'Casey Hart', '2026-12-30')).toHaveText('11am – 7:30pmOutbound');
-  await expect(cell(page, 'Alex Rivera', '2026-12-28')).toHaveText('8am – 4:30pmLive chat');
+  await expect(cell(page, 'Rowan Ellery', '2026-12-28')).toHaveText('7am – 3:30pmOutbound');
+  await expect(cell(page, 'Rowan Ellery', '2026-12-29')).toHaveText('off');
+  await expect(cell(page, 'Rowan Ellery', '2026-12-30')).toHaveText('11am – 7:30pmOutbound');
+  await expect(cell(page, 'Tess Moreau', '2026-12-28')).toHaveText('8am – 4:30pmLive chat');
+});
+
+// Asked for once the roster came from CXone: a device that tried the made-up
+// roster shows only real names once a roster is saved, in the week and the
+// pickers.
+test('a roster saved in Update roster clears the made-up one, its people and its picks', async ({ page }) => {
+  await loadDemo(page);
+  await pasteRoster(page, [
+    'person,date,start,end,type',
+    'Rowan Ellery,28/12/2026,9am,5:30pm,Live chat',
+    'Tess Moreau,28/12/2026,11am,7:30pm,',
+  ]);
+  await expect(page.getByRole('dialog', { name: 'Which name is you?' }).locator('#person-list li'))
+    .toHaveText(['Rowan Ellery', 'Tess Moreau']);
+  await chooseMe(page, 'Tess Moreau');
+  await page.reload();
+  await expect(page.locator('body[data-ready]')).toBeAttached();
+  await expect(page.locator('.rowhead')).toHaveCount(1);
+  await page.getByRole('button', { name: '+ Add colleague' }).click();
+  await expect(page.locator('#picker-list li')).toHaveText(['Rowan Ellery']);
 });
 
 // The roster arrives as CXone Schedule Manager's Export (SU Schedule): one row
@@ -154,8 +191,8 @@ test('Update roster reads a CXone Schedule Manager export file without sending a
   await page.getByRole('button', { name: 'Replace these dates' }).click();
   await expect(cell(page, 'Casey Hart', '2026-12-28')).toHaveText('9am – 5pmLive Chat');
   await expect(cell(page, 'Casey Hart', '2026-12-31')).toHaveText('10am – 6:30pmOutbound');
-  // The demo has Casey working the 29th and 30th; the export has no rows for
-  // them those days, so they read off.
+  // The export has no rows for Casey on the 29th and 30th, between its first
+  // and last dates, so those days read off.
   await expect(cell(page, 'Casey Hart', '2026-12-29')).toHaveText('off');
   await expect(cell(page, 'Casey Hart', '2026-12-30')).toHaveText('off');
   await expect(cell(page, 'Alex Rivera', '2026-12-28')).toHaveText('9am – 5pm');

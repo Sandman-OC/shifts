@@ -10,7 +10,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -23,7 +23,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(event.request, { ignoreSearch: true });
-      const fresh = fetch(event.request)
+      // reload skips the browser's own copy, which it may reuse for days. Asked for
+      // by address: Chromium can answer event.request from a page request it sent
+      // itself, which leaves an old page with new scripts.
+      const fresh = fetch(new Request(event.request.url, { cache: 'reload' }))
         .then((response) => {
           if (response.ok) cache.put(event.request, response.clone());
           return response;

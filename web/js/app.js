@@ -9,11 +9,16 @@ import {
 import * as store from './store.js';
 import { DEMO_ME, demoRoster, holdsMadeUp, isMadeUp } from './demo.js';
 
+// The view used last, kept when Week or Month is tapped. The key is not 'view':
+// the app opened on the week when it wrote that one, so a week kept there may
+// only be the old default tapped back to, and would hide the month.
+const LAST_VIEW = 'lastView';
+
 const state = {
   shifts: [],
   me: null,
   picks: [],
-  view: 'week',
+  view: 'month',
   anchor: todayIso(),
   monthPerson: null,
   pending: null,
@@ -479,16 +484,16 @@ $('open-roster').addEventListener('click', openRoster);
 for (const b of document.querySelectorAll('.switch button')) {
   b.addEventListener('click', async () => {
     state.view = b.dataset.view;
-    await store.setSetting('view', state.view);
+    await store.setSetting(LAST_VIEW, state.view);
     render();
   });
 }
 
 async function start() {
   const [shifts, me, picks, view] = await Promise.all([
-    store.loadShifts(), store.getSetting('me'), store.getSetting('picks'), store.getSetting('view'),
+    store.loadShifts(), store.getSetting('me'), store.getSetting('picks'), store.getSetting(LAST_VIEW),
   ]);
-  Object.assign(state, { shifts, me: me ?? null, picks: picks ?? [], view: view ?? 'week' });
+  Object.assign(state, { shifts, me: me ?? null, picks: picks ?? [], view: view ?? state.view });
   render();
   document.body.dataset.ready = 'true';
 }

@@ -22,6 +22,9 @@ working offline once it is on your home screen.
 
 ## What it does
 
+Shifts opens on the month, and after that on whichever of **Week** and
+**Month** you tapped last.
+
 - **Week** shows Sunday to Saturday as a grid: one row per person, yours
   first. Each shift is a box with its start and end (9am - 5:30pm) and its type
   underneath; a day off reads *off*. On a phone it shows five days and swipes
@@ -133,7 +136,6 @@ CXone's terms, before you try it**; this repository includes no code for them.
 
 ## Future plans
 
-- **Open on the month view** by default, with the week view one tap away.
 - **Calendar sync:** a possibility, not built yet. Your shifts could appear in
   the calendar you already use, such as Google Calendar, Apple Calendar or
   Outlook, each with its start, end and type. The simplest version is a

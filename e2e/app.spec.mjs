@@ -2,7 +2,7 @@
 // a PC-sized screen. The clock is fixed at Monday 28 December 2026, 10am in
 // Sydney, and every roster is made up.
 import { test, expect } from '@playwright/test';
-import { chooseMe } from './helpers.mjs';
+import { chooseMe, showWeek } from './helpers.mjs';
 
 const MONDAY_10AM = new Date('2026-12-28T10:00:00+11:00');
 
@@ -10,6 +10,8 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(MONDAY_10AM);
   await page.goto('./');
   await expect(page.locator('body[data-ready]')).toBeAttached();
+  // The app opens on the month (e2e/opening.spec.mjs); these journeys read the week.
+  await showWeek(page);
 });
 
 const cell = (page, person, date) => page.locator(`.cell[data-person="${person}"][data-date="${date}"]`);
@@ -26,9 +28,8 @@ async function pasteRoster(page, lines) {
   await page.getByRole('button', { name: 'Replace these dates' }).click();
 }
 
-test('opens on you: your row first, Sunday to Saturday, start–end and type in each box', async ({ page }) => {
+test('the week shows your row first, Sunday to Saturday, start–end and type in each box', async ({ page }) => {
   await loadDemo(page);
-  await expect(page.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.nav-label')).toHaveText('Sun 27 Dec – Sat 2 Jan');
   await expect(page.locator('.dayhead .dname')).toHaveText(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
   await expect(page.locator('.rowhead').nth(0)).toHaveAttribute('title', 'Casey Hart');

@@ -134,8 +134,14 @@ CXone's terms, before you try it**; this repository includes no code for them.
 ## Future plans
 
 - **Open on the month view** by default, with the week view one tap away.
-- **Calendar sync and sharing:** export your shifts as a calendar file for
-  phone and desktop calendars, and share a roster with a colleague.
+- **Calendar sync:** a possibility, not built yet. Your shifts could appear in
+  the calendar you already use, such as Google Calendar, Apple Calendar or
+  Outlook, each with its start, end and type. The simplest version is a
+  calendar file (`.ics`) that you export from Shifts and import yourself, so
+  the app still connects nowhere. Keeping a calendar up to date by itself
+  would need a connection the app does not make today, so it would have to be
+  something you choose to turn on.
+- **Sharing:** share a roster with a colleague.
 - **A year in one go:** load several monthly exports at once, so up to twelve
   months of roster arrive in one step.
 
